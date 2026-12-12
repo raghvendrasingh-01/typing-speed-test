@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+}
+
+@keyframes kp-caret-pulse {
+  0%, 45% {
+    opacity: 1;
+  }
+  55%, 100% {
+    opacity: 0.22;
+  }
+}
+
+.kp-caret-blink {
+  animation: kp-caret-pulse 1.05s ease-in-out infinite;
+}

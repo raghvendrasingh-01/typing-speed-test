@@ -9,6 +9,7 @@ import {
   needsShiftFor,
   type KeyDef,
 } from "./keyboardLayout";
+import { Pill } from "./editorial";
 
 interface KeybrKeyboardProps {
   charStats: Record<string, CharStats>;
@@ -27,10 +28,13 @@ const getConfidenceColor = (stats: CharStats | undefined): string | null => {
   if (!stats || stats.attempts === 0) return null;
   const acc = getKeyAccuracy(stats);
   const cpm = getKeySpeed(stats);
-  if (acc < 0.85 || (stats.attempts >= 5 && cpm > 0 && cpm < 120)) return "#EF4444";
-  if (acc < 0.95 || (stats.attempts >= 5 && cpm > 0 && cpm < 200)) return "#FF7A1A";
-  return "#00CEA8";
+  if (acc < 0.85 || (stats.attempts >= 5 && cpm > 0 && cpm < 120)) return "#B91C1C";
+  if (acc < 0.95 || (stats.attempts >= 5 && cpm > 0 && cpm < 200)) return "#9A4A06";
+  return "#0F766E";
 };
+
+const KEY_FACE = "#F7F3EA";
+const KEY_INK = "#141311";
 
 const KeybrKeyboard: React.FC<KeybrKeyboardProps> = ({
   charStats,
@@ -63,7 +67,11 @@ const KeybrKeyboard: React.FC<KeybrKeyboardProps> = ({
 
   const activeSet = new Set(activeChars.map((c) => c.toLowerCase()));
   const shiftTargetId = needsShiftFor(nextKey);
-  const rows = mode === "minimal" ? [KEYBOARD_ROWS[1], KEYBOARD_ROWS[2], KEYBOARD_ROWS[3], [KEYBOARD_ROWS[4][3]]] : KEYBOARD_ROWS;
+  const compact = mode === "minimal";
+  const rows =
+    mode === "minimal"
+      ? [KEYBOARD_ROWS[1], KEYBOARD_ROWS[2], KEYBOARD_ROWS[3], [KEYBOARD_ROWS[4][3]]]
+      : KEYBOARD_ROWS;
 
   const isKeyPressed = (k: KeyDef): boolean => {
     if (!pressedKey) return false;
@@ -81,184 +89,209 @@ const KeybrKeyboard: React.FC<KeybrKeyboardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto select-none">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-mono uppercase tracking-wider mr-1" style={{ color: theme.sub }}>
-            Keyboard
-          </span>
-          {(
-            [
-              { id: "full", label: "Full" },
-              { id: "minimal", label: "Minimal" },
-              { id: "hidden", label: "Off" },
-            ] as const
-          ).map((item) => {
-            const active = mode === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setMode(item.id)}
-                className="px-2 py-0.5 rounded text-[11px] font-mono transition-colors"
-                style={{
-                  background: active ? theme.accent : theme.bgAccent,
-                  color: active ? "#09090B" : theme.sub,
-                  border: `1px solid ${active ? theme.accent : "rgba(245,240,230,0.08)"}`,
-                }}
-              >
+    <section aria-label="On-screen keyboard" className="mx-auto mt-5 w-full max-w-[980px] select-none sm:mt-6">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="kp-kicker mr-1 text-ink-mute">Keyboard</span>
+          <div className="flex items-center gap-1" role="group" aria-label="Keyboard display mode">
+            {(
+              [
+                { id: "full", label: "Full" },
+                { id: "minimal", label: "Minimal" },
+                { id: "hidden", label: "Off" },
+              ] as const
+            ).map((item) => (
+              <Pill key={item.id} active={mode === item.id} onClick={() => setMode(item.id)}>
                 {item.label}
-              </button>
-            );
-          })}
+              </Pill>
+            ))}
+          </div>
+          {mode !== "hidden" && (
+            <Pill
+              active={showFingerZones}
+              onClick={toggleFingerZones}
+              title="Show which finger owns each key"
+              className="ml-1"
+            >
+              Finger Guide
+            </Pill>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
           {showFingerZones && mode !== "hidden" && (
-            <div className="hidden sm:flex items-center gap-2 text-[10px] font-mono" style={{ color: theme.sub }}>
+            <div className="hidden flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-mute md:flex">
               {FINGER_LABELS.map((f) => (
-                <span key={f.label} className="inline-flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full" style={{ background: f.color }} />
+                <span key={f.label} className="inline-flex items-center gap-1.5">
+                  <span className="inline-block h-2 w-2" style={{ background: f.color }} aria-hidden="true" />
                   {f.label}
                 </span>
               ))}
             </div>
           )}
-          {mode !== "hidden" && (
-            <button
-              type="button"
-              onClick={toggleFingerZones}
-              className="px-2 py-0.5 rounded text-[11px] font-mono transition-colors"
-              style={{
-                background: showFingerZones ? theme.accent + "22" : theme.bgAccent,
-                color: showFingerZones ? theme.accent : theme.sub,
-                border: `1px solid ${showFingerZones ? theme.accent : "rgba(245,240,230,0.08)"}`,
-              }}
-            >
-              Finger Guide
-            </button>
+          {mode === "full" && (
+            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-ink-mute sm:hidden">
+              Swipe ↔
+            </span>
           )}
         </div>
       </div>
 
       {mode !== "hidden" && (
-        <div
-          className="p-2.5 sm:p-3 rounded-2xl flex flex-col gap-1.5"
-          style={{
-            background: "rgba(0,0,0,0.22)",
-            border: "1px solid rgba(245,240,230,0.06)",
-          }}
-        >
-          {rows.map((row, rowIdx) => (
-            <div key={rowIdx} className="flex items-stretch gap-1.5 w-full">
-              {row.map((k) => {
-                const pressed = isKeyPressed(k);
-                const target = isKeyTarget(k);
-                const statChar = k.char?.toLowerCase();
-                const stats = statChar ? charStats[statChar] : undefined;
-                const isUnlocked = k.isModifier || k.char === " " || (statChar ? activeSet.has(statChar) : false);
-                const confidenceColor = !k.isModifier && isUnlocked ? getConfidenceColor(stats) : null;
-                const isHovered = hoveredKeyId === k.id;
-                const isErrorFlash = pressed && lastKeyError;
+        <div className="kp-scroll-light -mx-1 overflow-x-auto px-1 pb-1.5 sm:mx-0 sm:overflow-visible sm:px-0">
+          <div
+            className={`relative border-2 border-ink bg-[#E4DBC9] p-1.5 shadow-[5px_5px_0_0_rgba(20,19,17,0.9)] sm:p-3 ${
+              compact ? "min-w-0" : "min-w-[560px] sm:min-w-0"
+            }`}
+          >
+            <div className="flex flex-col gap-1 sm:gap-1.5" aria-hidden="true">
+              {rows.map((row, rowIdx) => (
+                <div key={rowIdx} className="flex w-full items-stretch gap-1 sm:gap-1.5">
+                  {row.map((k, colIdx) => {
+                    const pressed = isKeyPressed(k);
+                    const target = isKeyTarget(k);
+                    const statChar = k.char?.toLowerCase();
+                    const stats = statChar ? charStats[statChar] : undefined;
+                    const isUnlocked =
+                      k.isModifier || k.char === " " || (statChar ? activeSet.has(statChar) : false);
+                    const confidenceColor =
+                      !k.isModifier && isUnlocked ? getConfidenceColor(stats) : null;
+                    const isHovered = hoveredKeyId === k.id;
+                    const isErrorFlash = pressed && lastKeyError;
 
-                const borderColor = isErrorFlash
-                  ? theme.error
-                  : pressed || target
-                    ? theme.accent
-                    : "rgba(245,240,230,0.08)";
+                    let background = KEY_FACE;
+                    let color = k.isModifier ? "#4A443B" : KEY_INK;
+                    let borderColor = "rgba(20,19,17,0.55)";
+                    let boxShadow = "0 3px 0 0 rgba(20,19,17,0.82)";
+                    let transform = "translateY(0)";
 
-                const bgSurface = target
-                  ? `radial-gradient(circle at center, ${theme.accent}30 0%, ${theme.bgAccent} 78%)`
-                  : theme.bgAccent;
+                    if (target) {
+                      background = theme.accent;
+                      color = KEY_INK;
+                      borderColor = KEY_INK;
+                      boxShadow = `0 3px 0 0 ${KEY_INK}, 0 0 0 3px ${theme.accent}3d`;
+                      transform = "translateY(-1px)";
+                    }
 
-                const boxShadow = pressed
-                  ? `0 1px 0 rgba(0,0,0,0.55)${target ? `, 0 0 12px ${theme.accent}44` : ""}`
-                  : target
-                    ? `0 3px 0 rgba(0,0,0,0.55), 0 0 14px ${theme.accent}40`
-                    : "0 3px 0 rgba(0,0,0,0.55)";
+                    if (pressed) {
+                      transform = "translateY(2px)";
+                      borderColor = KEY_INK;
+                      if (isErrorFlash) {
+                        background = "#B91C1C";
+                        color = KEY_FACE;
+                        boxShadow = "0 1px 0 0 rgba(20,19,17,0.85)";
+                      } else if (target) {
+                        background = theme.accent;
+                        color = KEY_INK;
+                        boxShadow = `0 1px 0 0 ${KEY_INK}, 0 0 0 3px ${theme.accent}3d`;
+                      } else {
+                        background = KEY_INK;
+                        color = KEY_FACE;
+                        boxShadow = "0 1px 0 0 rgba(20,19,17,0.95)";
+                      }
+                    }
 
-                const acc = stats && stats.attempts > 0 ? Math.round(getKeyAccuracy(stats) * 100) : null;
-                const wpm = stats ? Math.round(getKeySpeed(stats) / 5) : 0;
-                const attempts = stats?.attempts ?? 0;
+                    const acc =
+                      stats && stats.attempts > 0 ? Math.round(getKeyAccuracy(stats) * 100) : null;
+                    const wpm = stats ? Math.round(getKeySpeed(stats) / 5) : 0;
+                    const attempts = stats?.attempts ?? 0;
+                    const isTargetDarkText = target || background === KEY_FACE || background === "#E4DBC9";
+                    const confidenceBarColor =
+                      target || pressed
+                        ? isTargetDarkText
+                          ? KEY_INK
+                          : KEY_FACE
+                        : confidenceColor;
 
-                return (
-                  <div
-                    key={k.id}
-                    onMouseEnter={() => setHoveredKeyId(k.id)}
-                    onMouseLeave={() => setHoveredKeyId(null)}
-                    className={`relative rounded-lg flex flex-col items-center justify-center font-mono transition-all duration-75 ${
-                      isUnlocked ? "opacity-100" : "opacity-35"
-                    } ${isErrorFlash ? "animate-shake" : ""}`}
-                    style={{
-                      flex: k.width,
-                      height: mode === "minimal" ? 38 : 42,
-                      background: bgSurface,
-                      border: `1px solid ${borderColor}`,
-                      boxShadow,
-                      transform: pressed ? "translateY(2px)" : "translateY(0)",
-                      color: target ? theme.accent : k.isModifier ? theme.sub : theme.text,
-                    }}
-                  >
-                    {showFingerZones && (
-                      <span
-                        className="absolute top-0 left-1.5 right-1.5 h-[2px] rounded-full opacity-80"
-                        style={{ background: FINGER_COLORS[k.finger] }}
-                      />
-                    )}
+                    const tooltipAlign =
+                      colIdx <= 1
+                        ? "left-0 translate-x-0"
+                        : colIdx >= row.length - 2
+                          ? "right-0 left-auto translate-x-0"
+                          : "left-1/2 -translate-x-1/2";
 
-                    {k.shiftLabel && (
-                      <span className="text-[9px] leading-none opacity-45 mb-0.5">{k.shiftLabel}</span>
-                    )}
-
-                    <span
-                      className={`leading-none font-medium ${
-                        k.isModifier || k.id === " " ? "text-[10px] tracking-wide" : "text-xs sm:text-sm"
-                      }`}
-                    >
-                      {k.label}
-                    </span>
-
-                    {k.homing && (
-                      <span
-                        className="w-3 h-[2px] rounded-full mt-1"
-                        style={{ background: target ? theme.accent : theme.sub, opacity: 0.7 }}
-                      />
-                    )}
-
-                    {confidenceColor && (
-                      <span
-                        className="absolute bottom-[3px] left-1.5 right-1.5 h-[2px] rounded-full"
-                        style={{ background: confidenceColor }}
-                      />
-                    )}
-
-                    {isHovered && !k.isModifier && (
+                    return (
                       <div
-                        className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 z-40 px-2.5 py-1.5 rounded-lg text-[11px] font-mono whitespace-nowrap shadow-xl"
+                        key={k.id}
+                        onMouseEnter={() => setHoveredKeyId(k.id)}
+                        onMouseLeave={() => setHoveredKeyId(null)}
+                        className={`relative flex flex-col items-center justify-center rounded-[3px] border font-mono transition-[transform,background-color,box-shadow,border-color] duration-75 ${
+                          isUnlocked ? "opacity-100" : "opacity-40"
+                        } ${isErrorFlash ? "animate-shake" : ""}`}
                         style={{
-                          background: theme.bg,
-                          border: `1px solid ${theme.accent}66`,
-                          color: theme.text,
+                          flex: k.width,
+                          height: mode === "minimal" ? 32 : 40,
+                          background,
+                          borderColor,
+                          boxShadow,
+                          transform,
+                          color,
                         }}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold" style={{ color: theme.accent }}>
-                            {k.id === " " ? "SPACE" : k.label}
+                        {showFingerZones && (
+                          <span
+                            className="absolute left-1.5 right-1.5 top-0 h-[3px] opacity-90"
+                            style={{ background: FINGER_COLORS[k.finger] }}
+                          />
+                        )}
+
+                        {k.shiftLabel && (
+                          <span className="mb-0.5 text-[7px] leading-none text-ink-mute sm:text-[8px]">
+                            {k.shiftLabel}
                           </span>
-                          <span>{acc !== null ? `${acc}%` : "—"}</span>
-                          <span style={{ color: theme.sub }}>{wpm > 0 ? `${wpm} wpm` : "—"}</span>
-                          <span style={{ color: theme.sub }}>{attempts}x</span>
-                        </div>
+                        )}
+
+                        <span
+                          className={`leading-none ${
+                            k.isModifier || k.id === " "
+                              ? "text-[7.5px] font-semibold uppercase tracking-[0.08em] sm:text-[8.5px] sm:tracking-[0.1em]"
+                              : "text-[10px] font-semibold sm:text-xs"
+                          }`}
+                        >
+                          {k.label}
+                        </span>
+
+                        {k.homing && (
+                          <span
+                            className="mt-1 h-[2px] w-3"
+                            style={{
+                              background: target || pressed ? color : "#625B50",
+                              opacity: 0.75,
+                            }}
+                          />
+                        )}
+
+                        {confidenceColor && (
+                          <span
+                            className="absolute bottom-[3px] left-1.5 right-1.5 h-[2.5px] opacity-90"
+                            style={{ background: confidenceBarColor || confidenceColor }}
+                          />
+                        )}
+
+                        {isHovered && !k.isModifier && (
+                          <div
+                            className={`pointer-events-none absolute -top-[58px] z-40 whitespace-nowrap border-2 border-ink bg-ink px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-paper-light shadow-[3px_3px_0_0_var(--vermilion)] ${tooltipAlign}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold" style={{ color: theme.accent }}>
+                                {k.id === " " ? "SPACE" : k.label}
+                              </span>
+                              <span>{acc !== null ? `${acc}%` : "—"}</span>
+                              <span className="text-paper/60">{wpm > 0 ? `${wpm} wpm` : "—"}</span>
+                              <span className="text-paper/60">{attempts}x</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

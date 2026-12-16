@@ -1,141 +1,125 @@
-# ⌨️ Typing Speed Test
+# KeyPulse — Adaptive Typing Studio
 
-A clean, minimal typing speed test web app inspired by [keybr.com](https://keybr.com) and [monkeytype.com](https://monkeytype.com). Built with pure HTML, CSS, and JavaScript — no frameworks or dependencies.
+A typing trainer with the soul of a small print publication. Bone paper, heavy ink, a vermilion
+press mark, and a dark instrument panel where the actual work happens. Built for the simple
+pleasure of typing well.
 
-![Typing Speed Test Preview](preview.png)
+KeyPulse keeps the training loop of a serious typing test — live WPM, accuracy, consistency,
+adaptive drills, per-key statistics — and gives it a deliberately unusual visual identity instead
+of another soft-gradient SaaS dashboard.
 
-## ✨ Features
+## What's inside
 
-- **Clean UI**: Distraction-free, minimal design with soft colors
-- **Real-time Feedback**: Characters highlight green (correct) or red (incorrect) as you type
-- **Live Statistics**: WPM and accuracy update in real-time
-- **Caret Cursor**: Blinking cursor indicates current typing position
-- **Focus Mode**: UI elements fade while typing for better concentration
-- **60-Second Timer**: Starts on first keypress
-- **Result Summary**: Shows final WPM, accuracy, and characters typed
-- **Mobile Responsive**: Works on all screen sizes
-- **Keyboard Shortcuts**: Press `Escape` to restart anytime
+- **Five modes** — Adaptive, Words, Time, Quote, and Code.
+- **Adaptive engine** — tracks accuracy and speed for every key, weights the next lesson toward
+  your weak spots, and unlocks one new key at a time once your current set is clean.
+- **Weak-key drills** — a one-click lesson built from the keys that slipped below 85%.
+- **Ghost pacing** — a second caret paced to a target WPM, or to your personal best.
+- **Seven press inks** — each palette recolours the instrument and the on-screen keyboard, while
+  the paper and type stay constant.
+- **A switch-tested soundtrack** — Thock, Tactile, Clicky, or silence, synthesised with the Web
+  Audio API (no audio files).
+- **Keyboard guide** — full, compact, or hidden; optional finger zones; live key confidence and
+  target hints.
+- **Progress ledger** — sessions, best WPM, all-time accuracy, streak, key unlock progress, a
+  pressure-map heatmap, WPM history, and the current weak keys.
+- **Local-first** — no accounts, no network calls. All progress and preferences live in this
+  browser's `localStorage`.
+- **Flow details** — zen focus, caret styles, ghost pacing, hard-shadow controls, split-flap
+  departure board, click sparks, paper grain, and an animated score card.
 
-## 🚀 Getting Started
+## Run it
 
-### Option 1: Open Directly
-Simply open `index.html` in any modern web browser.
-
-### Option 2: Use a Local Server
 ```bash
-# Using Python
-python -m http.server 8080
-
-# Using Node.js (if http-server is installed)
-npx http-server
-
-# Using PHP
-php -S localhost:8080
+npm install
+npm run dev      # Vite dev server
+npm run build    # type-check + production build in dist/
+npm run preview  # serve the production build
 ```
 
-Then open `http://localhost:8080` in your browser.
+Requires Node 18+.
 
-## 📁 Project Structure
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| Any printable key | Start the session and begin typing |
+| `Esc` | Reset the current test |
+| `Tab`, then `Enter` | Reset from inside the practice stage |
+| Click the instrument | Re-focus the capture field |
+
+`Tab` is only intercepted while the practice stage owns focus; `Shift+Tab` always remains available
+for moving back through the page. The score card traps focus, and `Esc` closes it and starts the
+next test.
+
+## Design system
+
+| Token | Value | Use |
+| --- | --- | --- |
+| Paper | `#EFE9DC` / `#F7F3EA` | Page stock, cards |
+| Ink | `#141311` | Type, rules, dark instrument |
+| Vermilion | `#EB4419` / `#BE320C` | Press marks, actions, the WPM numeral |
+| Acid | `#D9F24B` | Unlock highlight, selection |
+| Mint / crimson / amber | — | Correct, error, warning states |
+
+- **Type** — Anton for headlines, Instrument Serif italic for editorial accents, Instrument Sans for
+  body copy, JetBrains Mono for data and labels. All fonts are self-hosted in `src/assets/fonts`.
+- **Surfaces** — 2px rules, square corners, and hard offset shadows. Only the typing instrument is
+  dark and recessed; everything else is printed stock.
+- **Motion** — short, physical transitions; entrance blur, split-flap flips, magnetic buttons,
+  animated counters, a drawn pace chart. `prefers-reduced-motion` is respected in every animated
+  component and in CSS.
+- **Responsive** — a true two-column editorial hero on desktop, a single-column issue on smaller
+  screens; phones start with the compact three-row key guide, and the heatmap fits down to 320px.
+
+### React Bits components
+
+Several interaction patterns from [React Bits](https://reactbits.dev) were adapted and re-skinned
+for the press:
+
+`BlurText`, `ClickSpark`, `Counter`, `GlareHover`, `Magnet`, `Noise`, `ShinyText`.
+
+The split-flap board is a custom component (`src/components/reactbits/SplitFlapText.tsx`) built for
+the "departures" idea; `RotatingText` is included as an unused, drop-in extra.
+
+## Project structure
 
 ```
-typing-speed-test/
-├── index.html      # Main HTML structure
-├── style.css       # All styling (CSS variables, responsive design)
-├── script.js       # Game logic (ES6 JavaScript)
-└── README.md       # This file
+src/
+├─ Speed.tsx                  # session state, timers, scoring, layout
+├─ components/
+│  ├─ Masthead.tsx            # press masthead, dateline ticker, navigation
+│  ├─ Hero.tsx                # editorial hero + split-flap setup board
+│  ├─ ControlBar.tsx          # mode, length, extras, ghost pacing
+│  ├─ ConsoleBar.tsx          # ink, switch, caret preferences
+│  ├─ KeybrKeyboard.tsx       # live keyboard guide
+│  ├─ KeyHeatmap.tsx          # per-key pressure map
+│  ├─ ProgressView.tsx        # ledger, heatmap, history, weak keys
+│  ├─ ResultCard.tsx          # printed score card
+│  ├─ WpmChart.tsx            # hand-rolled SVG pace chart
+│  ├─ editorial.tsx           # pills, key hints, press seal
+│  └─ reactbits/              # adapted React Bits components
+├─ typing/
+│  ├─ engine.ts               # adaptive generation, weak keys, unlocks
+│  ├─ storage.ts              # versioned localStorage schema + defaults
+│  ├─ words.ts                # word bank, quotes, code snippets
+│  ├─ themes.ts               # seven instrument inks
+│  ├─ sound.ts                # Web Audio switch profiles
+│  └─ types.ts
+└─ index.css                  # fonts, paper grain, print rules, keyframes
 ```
 
-## 🎮 How to Use
+## Data and privacy
 
-1. **Start Typing**: Click on the input field and start typing the displayed paragraph
-2. **Timer Begins**: The 60-second countdown starts on your first keypress
-3. **Watch Your Stats**: WPM and accuracy update as you type
-4. **Complete or Wait**: Finish the paragraph or wait for the timer to end
-5. **View Results**: See your final statistics in the result modal
-6. **Restart**: Click "Try Again" or press `Escape` to restart
+Progress is stored under `typingPractice_v2`; preferences under `typingPrefs_v1`. Resetting all
+progress removes the former. No analytics, accounts, or remote requests are involved.
 
-## 📊 Statistics Explained
+## Credits
 
-### WPM (Words Per Minute)
-```
-WPM = (Correct Characters ÷ 5) ÷ Minutes Elapsed
-```
-- Standard word length is 5 characters
-- Only correctly typed characters count
+Typefaces: Anton, Instrument Serif, Instrument Sans, and JetBrains Mono (SIL Open Font License).
+Interaction patterns adapted from [React Bits](https://reactbits.dev) and built with
+[Motion](https://motion.dev). Inspired by the training ideas of keybr and monkeytype.
 
-### Accuracy
-```
-Accuracy = (Correct Characters ÷ Total Characters Typed) × 100
-```
-- Measures typing precision
-- Errors reduce your accuracy percentage
+## License
 
-## 🎨 Customization
-
-### Change Timer Duration
-In `script.js`, modify the `timeLeft` variable:
-```javascript
-let timeLeft = 60;  // Change to 30, 120, etc.
-```
-
-### Add More Paragraphs
-In `script.js`, add to the `paragraphs` array:
-```javascript
-const paragraphs = [
-  "Your new paragraph here...",
-  // ... existing paragraphs
-];
-```
-
-### Modify Colors
-In `style.css`, update the CSS variables:
-```css
-:root {
-  --accent-primary: #5a67d8;    /* Main accent color */
-  --correct-color: #48bb78;      /* Correct character color */
-  --incorrect-color: #f56565;    /* Incorrect character color */
-  /* ... other variables */
-}
-```
-
-## 🔧 Technical Details
-
-### Technologies Used
-- **HTML5**: Semantic markup
-- **CSS3**: Flexbox, CSS Variables, Animations
-- **JavaScript (ES6)**: Modern syntax, DOM manipulation
-
-### Browser Support
-- Chrome 60+
-- Firefox 55+
-- Safari 12+
-- Edge 79+
-
-### Key Features Implementation
-
-1. **Character Highlighting**: Each character is wrapped in a `<span>` element and dynamically styled based on typing accuracy.
-
-2. **Caret Animation**: CSS `::before` pseudo-element with `@keyframes` animation creates the blinking cursor effect.
-
-3. **Focus Mode**: When typing begins, `document.body` receives a class that fades non-essential UI elements.
-
-4. **Real-time Updates**: Statistics are recalculated on every `input` event and every second via `setInterval`.
-
-## 📝 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
-## 🤝 Contributing
-
-Feel free to fork this project and make improvements:
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-Made with ❤️ for learning and portfolio purposes.
-# typing-speed-test
+MIT.

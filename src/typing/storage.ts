@@ -119,7 +119,10 @@ export const loadPrefs = (): Prefs => {
   } catch (e) {
     console.error("Failed to load prefs:", e);
   }
-  return DEFAULT_PREFS;
+  // First visit on a phone: a compact three-row key guide reads better than a clipped full board.
+  const narrow =
+    typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches;
+  return narrow ? { ...DEFAULT_PREFS, keyboardMode: "minimal" } : DEFAULT_PREFS;
 };
 
 export const savePrefs = (prefs: Prefs) => {

@@ -6,6 +6,9 @@ interface WpmChartProps {
   samples: WpmSample[];
   theme: Theme;
   height?: number;
+  variant?: "stage" | "paper";
+  sampleUnit?: string;
+  sampleLabel?: string;
 }
 
 interface Point {
@@ -31,15 +34,38 @@ const buildSmoothPath = (points: Point[]): string => {
   return d;
 };
 
-const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => {
+const WpmChart: React.FC<WpmChartProps> = ({
+  samples,
+  theme,
+  height = 160,
+  variant = "stage",
+  sampleUnit = "s",
+  sampleLabel = "SECOND",
+}) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const gradId = useId().replace(/:/g, "");
+  const paper = variant === "paper";
+
+  const palette = {
+    grid: paper ? "#141311" : theme.sub,
+    gridOpacity: paper ? 0.14 : 0.2,
+    axis: paper ? "#625B50" : theme.sub,
+    text: paper ? "#141311" : theme.text,
+    sub: paper ? "#625B50" : theme.sub,
+    net: paper ? "#EB4419" : theme.accent,
+    raw: paper ? "#625B50" : theme.sub,
+    error: paper ? "#B91C1C" : theme.error,
+    surface: paper ? "#F7F3EA" : theme.bg,
+    tooltipBg: paper ? "#141311" : theme.bgAccent,
+    tooltipText: paper ? "#F1ECE1" : theme.text,
+    tooltipSub: paper ? "rgba(241, 236, 225, 0.65)" : theme.sub,
+  };
 
   if (samples.length === 0) {
     return (
       <div
-        className="w-full flex items-center justify-center text-xs font-mono"
-        style={{ height, color: theme.sub }}
+        className="flex w-full items-center justify-center font-mono text-[10.5px] uppercase tracking-[0.14em]"
+        style={{ height, color: palette.sub }}
       >
         No samples recorded yet
       </div>
@@ -54,10 +80,7 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
-  const maxVal = Math.max(
-    40,
-    ...samples.map((s) => Math.max(s.wpm, s.raw))
-  );
+  const maxVal = Math.max(40, ...samples.map((s) => Math.max(s.wpm, s.raw)));
   const yMax = Math.ceil(maxVal / 20) * 20;
 
   const xFor = (idx: number) =>
@@ -83,6 +106,7 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
     const relX = ((e.clientX - rect.left) / rect.width) * width;
     if (samples.length === 1) {
       setHoverIdx(0);
@@ -93,8 +117,12 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
     setHoverIdx(Math.max(0, Math.min(samples.length - 1, idx)));
   };
 
-  const hovered = hoverIdx !== null ? samples[hoverIdx] : null;
-  const hoverX = hoverIdx !== null ? xFor(hoverIdx) : 0;
+  const hoverSafeIdx =
+    hoverIdx !== null && hoverIdx >= 0 && hoverIdx < samples.length ? hoverIdx : null;
+  const hovered = hoverSafeIdx !== null ? samples[hoverSafeIdx] : null;
+  const hoverX = hoverSafeIdx !== null ? xFor(hoverSafeIdx) : 0;
+  const hoverPct = (hoverX / width) * 100;
+  const lastSample = samples[samples.length - 1];
 
   return (
     <div className="relative w-full select-none">
@@ -104,11 +132,13 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
         style={{ height }}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setHoverIdx(null)}
+        role="img"
+        aria-label={`WPM chart with ${samples.length} samples, ending at ${lastSample.wpm} net WPM.`}
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={theme.accent} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={theme.accent} stopOpacity="0.0" />
+            <stop offset="0%" stopColor={palette.net} stopOpacity={paper ? "0.16" : "0.26"} />
+            <stop offset="100%" stopColor={palette.net} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -121,18 +151,18 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
                 y1={y}
                 x2={width - padR}
                 y2={y}
-                stroke={theme.sub}
-                strokeOpacity={0.18}
-                strokeDasharray="3 3"
+                stroke={palette.grid}
+                strokeOpacity={palette.gridOpacity}
+                strokeDasharray="2 4"
               />
               <text
-                x={padL - 6}
+                x={padL - 7}
                 y={y + 3}
                 textAnchor="end"
                 fontSize="10"
-                fontFamily="JetBrains Mono, monospace"
-                fill={theme.sub}
-                opacity={0.75}
+                fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                fill={palette.axis}
+                opacity={0.9}
               >
                 {tick}
               </text>
@@ -145,19 +175,33 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
         <path
           d={rawPath}
           fill="none"
-          stroke={theme.sub}
-          strokeWidth={1.6}
+          stroke={palette.raw}
+          strokeWidth={1.5}
           strokeDasharray="4 4"
-          opacity={0.7}
+          opacity={paper ? 0.6 : 0.7}
         />
 
         <path
           d={netPath}
           fill="none"
-          stroke={theme.accent}
-          strokeWidth={2.4}
+          stroke={palette.net}
+          strokeWidth={2.6}
           strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          className="kp-chart-line"
         />
+
+        {netPoints.length > 0 && (
+          <circle
+            cx={netPoints[netPoints.length - 1].x}
+            cy={netPoints[netPoints.length - 1].y}
+            r={3.4}
+            fill={palette.net}
+            stroke={palette.surface}
+            strokeWidth={1.5}
+          />
+        )}
 
         {samples.map((s, i) => {
           if (s.errors <= 0) return null;
@@ -165,36 +209,31 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
           const cy = yFor(s.wpm);
           const r = 3.5;
           return (
-            <g key={`err-${i}`} stroke={theme.error} strokeWidth={1.8} strokeLinecap="round">
+            <g key={`err-${i}`} stroke={palette.error} strokeWidth={1.9} strokeLinecap="round">
               <line x1={cx - r} y1={cy - r} x2={cx + r} y2={cy + r} />
               <line x1={cx + r} y1={cy - r} x2={cx - r} y2={cy + r} />
             </g>
           );
         })}
 
-        {hoverIdx !== null && hovered && (
+        {hoverSafeIdx !== null && hovered && (
           <g>
             <line
               x1={hoverX}
               y1={padT}
               x2={hoverX}
               y2={padT + innerH}
-              stroke={theme.text}
+              stroke={palette.text}
               strokeOpacity={0.3}
               strokeDasharray="2 2"
             />
-            <circle
-              cx={hoverX}
-              cy={yFor(hovered.raw)}
-              r={3.2}
-              fill={theme.sub}
-            />
+            <circle cx={hoverX} cy={yFor(hovered.raw)} r={3.2} fill={palette.sub} />
             <circle
               cx={hoverX}
               cy={yFor(hovered.wpm)}
               r={4.2}
-              fill={theme.accent}
-              stroke={theme.bg}
+              fill={palette.net}
+              stroke={palette.surface}
               strokeWidth={1.5}
             />
           </g>
@@ -206,46 +245,53 @@ const WpmChart: React.FC<WpmChartProps> = ({ samples, theme, height = 160 }) => 
               x={padL}
               y={height - 4}
               fontSize="10"
-              fontFamily="JetBrains Mono, monospace"
-              fill={theme.sub}
-              opacity={0.7}
+              fontFamily="'JetBrains Mono', ui-monospace, monospace"
+              fill={palette.axis}
+              opacity={0.9}
             >
-              {samples[0].time}s
+              {samples[0].time}{sampleUnit}
             </text>
             <text
               x={width - padR}
               y={height - 4}
               textAnchor="end"
               fontSize="10"
-              fontFamily="JetBrains Mono, monospace"
-              fill={theme.sub}
-              opacity={0.7}
+              fontFamily="'JetBrains Mono', ui-monospace, monospace"
+              fill={palette.axis}
+              opacity={0.9}
             >
-              {samples[samples.length - 1].time}s
+              {samples[samples.length - 1].time}{sampleUnit}
             </text>
           </>
         )}
       </svg>
 
-      {hoverIdx !== null && hovered && (
+      {hoverSafeIdx !== null && hovered && (
         <div
-          className="pointer-events-none absolute top-2 z-30 px-2.5 py-1.5 rounded-lg text-[11px] font-mono shadow-xl"
+          className={`pointer-events-none absolute top-1 z-30 whitespace-nowrap px-2.5 py-2 font-mono text-[10.5px] leading-relaxed ${
+            paper ? "border-2 border-ink" : "border"
+          }`}
           style={{
-            left: `${Math.min(76, Math.max(6, (hoverX / width) * 100))}%`,
-            background: theme.bg,
-            border: `1px solid ${theme.accent}55`,
-            color: theme.text,
+            left: `${Math.min(82, Math.max(4, hoverPct))}%`,
+            transform: hoverPct > 62 ? "translateX(-100%)" : hoverPct < 22 ? "translateX(0)" : "translateX(-50%)",
+            background: palette.tooltipBg,
+            borderColor: paper ? "#141311" : `${theme.accent}88`,
+            color: palette.tooltipText,
+            boxShadow: paper ? "3px 3px 0 0 rgba(20,19,17,0.35)" : "none",
           }}
         >
-          <div style={{ color: theme.sub }}>Second: {hovered.time}s</div>
+          <div style={{ color: palette.tooltipSub }}>{sampleLabel} {hovered.time}{sampleUnit}</div>
           <div>
-            Net WPM: <span style={{ color: theme.accent }}>{hovered.wpm}</span>
+            NET WPM: <span style={{ color: palette.net }}>{hovered.wpm}</span>
           </div>
           <div>
-            Raw WPM: <span style={{ color: theme.sub }}>{hovered.raw}</span>
+            RAW WPM: <span style={{ color: palette.tooltipSub }}>{hovered.raw}</span>
           </div>
           <div>
-            Errors: <span style={{ color: hovered.errors > 0 ? theme.error : theme.correct }}>{hovered.errors}</span>
+            ERRORS:{" "}
+            <span style={{ color: hovered.errors > 0 ? (paper ? "#FF8A7A" : theme.error) : paper ? "#7FE3C6" : theme.correct }}>
+              {hovered.errors}
+            </span>
           </div>
         </div>
       )}

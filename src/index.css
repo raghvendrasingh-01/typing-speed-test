@@ -1,32 +1,298 @@
+@font-face {
+  font-family: "Anton";
+  src: url("./assets/fonts/anton-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./assets/fonts/instrument-serif-regular-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./assets/fonts/instrument-serif-italic-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./assets/fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./assets/fonts/instrument-sans-italic-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html,
-  body {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    margin: 0;
-    padding: 0;
+  :root {
+    --paper: #efe9dc;
+    --paper-light: #f7f3ea;
+    --paper-deep: #e1d8c7;
+    --ink: #141311;
+    --ink-soft: #211e1a;
+    --ink-panel: #171512;
+    --ink-line: rgba(20, 19, 17, 0.16);
+    --sub: #625b50;
+    --vermilion: #eb4419;
+    --vermilion-deep: #be320c;
+    --acid: #d9f24b;
+    --mint: #1c9b7d;
+    --crimson: #d9352a;
+    --amber: #d99a1b;
   }
 
-  code,
-  pre,
-  kbd,
-  .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--acid);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vermilion);
+    outline-offset: 3px;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  kbd {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+@layer components {
+  .kp-kicker {    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .kp-paper-bg {
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(1100px 520px at 6% -10%, rgba(255, 255, 255, 0.55), transparent 62%),
+      radial-gradient(900px 520px at 100% 0%, rgba(235, 68, 25, 0.075), transparent 60%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 280px);
+  }
+
+  .kp-grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(239, 233, 220, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(239, 233, 220, 0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .kp-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(239, 233, 220, 0.25) transparent;
+  }
+  .kp-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .kp-scroll::-webkit-scrollbar-thumb {
+    background: rgba(239, 233, 220, 0.22);
+  }
+
+  .kp-scroll-light {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 19, 17, 0.28) transparent;
+  }
+  .kp-scroll-light::-webkit-scrollbar {
+    width: 6px;
+    height: 5px;
+  }
+  .kp-scroll-light::-webkit-scrollbar-thumb {
+    background: rgba(20, 19, 17, 0.25);
+  }
+}
+
+.kp-board-size {
+  --kp-board-font: clamp(16px, 2.9vw, 28px);
+}
+
+@media (min-width: 1024px) {
+  .kp-board-size {
+    --kp-board-font: clamp(16px, 2vw, 27px);
   }
 }
 
 @keyframes kp-caret-pulse {
-  0%, 45% {
+  0%,
+  45% {
     opacity: 1;
   }
-  55%, 100% {
-    opacity: 0.22;
+  55%,
+  100% {
+    opacity: 0.2;
   }
 }
 
 .kp-caret-blink {
   animation: kp-caret-pulse 1.05s ease-in-out infinite;
+}
+
+@keyframes kp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kp-spin-slow {
+  animation: kp-spin 24s linear infinite;
+}
+
+@keyframes kp-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.kp-dot {
+  animation: kp-dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes kp-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.kp-marquee {
+  animation: kp-marquee 42s linear infinite;
+}
+
+@keyframes kp-key-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 3px 0 rgba(0, 0, 0, 0.55),
+      0 0 0 0 var(--kp-glow, rgba(255, 90, 31, 0.55));
+  }
+  55% {
+    box-shadow:
+      0 3px 0 rgba(0, 0, 0, 0.55),
+      0 0 0 7px transparent;
+  }
+}
+
+.kp-key-pulse {
+  animation: kp-key-pulse 1.6s ease-out infinite;
+}
+
+@keyframes kp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.kp-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: kp-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+.animate-shake {
+  animation: kp-shake 140ms ease-in-out;
+}
+
+@keyframes kp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kp-rise {
+  animation: kp-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-marquee,
+  .kp-spin-slow,
+  .kp-dot,
+  .kp-key-pulse,
+  .kp-chart-line,
+  .kp-caret-blink,
+  .kp-rise,
+  .animate-shake {
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
 }
